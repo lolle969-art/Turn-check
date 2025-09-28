@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge.jsx'
 import { Plus, User, Trophy, BarChart3, ArrowLeft, Save, Trash2, TrendingUp, Download, Play } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar } from 'recharts'
 import './App.css'
+import gymnastCoverImage from './assets/gymnast-cover.png'
 
 // Beispieldaten für Demo-Zwecke
 const sampleData = [
@@ -44,8 +45,7 @@ function App() {
   const [newScore, setNewScore] = useState({
     discipline: 'Sprung',
     dScore: '',
-    eScore: '',
-    deductions: '',
+    totalScore: '', // Nur noch totalScore statt eScore und deductions
     date: new Date().toISOString().split('T')[0]
   })
 
@@ -103,17 +103,18 @@ function App() {
   }
 
   const addScore = () => {
-    if (selectedGymnast && newScore.dScore && newScore.eScore) {
+    if (selectedGymnast && newScore.dScore && newScore.totalScore) {
       const dScore = parseFloat(newScore.dScore)
-      const eScore = parseFloat(newScore.eScore)
-      const deductions = parseFloat(newScore.deductions) || 0
-      const totalScore = dScore + eScore - deductions
+      const totalScore = parseFloat(newScore.totalScore)
+      // E-Note und Abzüge werden nicht direkt eingegeben, können aber für die Anzeige berechnet werden
+      const eScore = Math.max(0, totalScore - dScore) // Einfache Annahme für E-Note
+      const deductions = 0; // Keine Abzüge mehr direkt eingeben
 
       const score = {
         id: Date.now().toString(),
         discipline: newScore.discipline,
         dScore,
-        eScore,
+        eScore: parseFloat(eScore.toFixed(1)), // E-Note auf eine Dezimalstelle runden
         deductions,
         totalScore,
         date: newScore.date
@@ -135,8 +136,7 @@ function App() {
       setNewScore({
         discipline: 'Sprung',
         dScore: '',
-        eScore: '',
-        deductions: '',
+        totalScore: '',
         date: new Date().toISOString().split('T')[0]
       })
       setCurrentView('detail')
@@ -228,12 +228,8 @@ function App() {
         <div className="max-w-md mx-auto text-center">
           {/* Turnerin Bild */}
           <div className="mb-8 relative">
-            <div className="w-64 h-64 mx-auto mb-6 rounded-full bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center shadow-2xl">
-              <div className="w-56 h-56 rounded-full bg-white flex items-center justify-center shadow-inner">
-                <div className="w-48 h-48 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                  <User className="w-24 h-24 text-white" />
-                </div>
-              </div>
+            <div className="w-64 h-64 mx-auto mb-6 rounded-full bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center shadow-2xl overflow-hidden">
+              <img src={gymnastCoverImage} alt="Turnerin" className="w-full h-full object-cover" />
             </div>
             
             {/* Animierte Kreise im Hintergrund */}
@@ -269,7 +265,7 @@ function App() {
             <div className="bg-white/60 backdrop-blur-sm rounded-lg p-4 shadow-sm">
               <Trophy className="w-6 h-6 text-blue-600 mx-auto mb-2" />
               <p className="text-gray-700 font-medium">Bewertungen</p>
-              <p className="text-gray-500 text-xs">D-Note & E-Note</p>
+              <p className="text-gray-500 text-xs">D-Note & Gesamtpunktzahl</p>
             </div>
             <div className="bg-white/60 backdrop-blur-sm rounded-lg p-4 shadow-sm">
               <BarChart3 className="w-6 h-6 text-purple-600 mx-auto mb-2" />
@@ -367,7 +363,7 @@ function App() {
             <h3 className="font-semibold text-blue-900 mb-2">Turn Statistik Features</h3>
             <ul className="text-sm text-blue-800 space-y-1">
               <li>• Turnerinnen verwalten und Punkte erfassen</li>
-              <li>• D-Note, E-Note und Abzüge dokumentieren</li>
+              <li>• D-Note und Gesamtpunktzahl dokumentieren</li>
               <li>• Statistiken und Leistungsentwicklung</li>
               <li>• Visuelle Diagramme für alle Disziplinen</li>
               <li>• Daten-Export für Backup und Analyse</li>
@@ -486,21 +482,21 @@ function App() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="eScore">E-Note (Ausführung)</Label>
+                    <Label htmlFor="totalScore">Gesamtpunktzahl</Label>
                     <Input
-                      id="eScore"
+                      id="totalScore"
                       type="number"
                       step="0.1"
-                      max="10"
-                      value={newScore.eScore}
-                      onChange={(e) => setNewScore({...newScore, eScore: e.target.value})}
-                      placeholder="10.0"
+                      value={newScore.totalScore}
+                      onChange={(e) => setNewScore({...newScore, totalScore: e.target.value})}
+                      placeholder="0.0"
                       className="mt-1"
                     />
                   </div>
                 </div>
 
-                <div>
+                {/* E-Note und Abzüge werden nicht mehr direkt eingegeben */}
+                {/* <div>
                   <Label htmlFor="deductions">Zusätzliche Abzüge</Label>
                   <Input
                     id="deductions"
@@ -511,7 +507,7 @@ function App() {
                     placeholder="0.0"
                     className="mt-1"
                   />
-                </div>
+                </div> */}
 
                 <div>
                   <Label htmlFor="date">Datum</Label>
@@ -524,11 +520,11 @@ function App() {
                   />
                 </div>
 
-                {newScore.dScore && newScore.eScore && (
+                {newScore.dScore && newScore.totalScore && (
                   <div className="bg-blue-50 p-4 rounded-lg">
-                    <p className="text-sm text-gray-600">Gesamtpunktzahl:</p>
+                    <p className="text-sm text-gray-600">Berechnete E-Note:</p>
                     <p className="text-2xl font-bold text-blue-600">
-                      {(parseFloat(newScore.dScore) + parseFloat(newScore.eScore) - (parseFloat(newScore.deductions) || 0)).toFixed(2)}
+                      {(parseFloat(newScore.totalScore) - parseFloat(newScore.dScore)).toFixed(2)}
                     </p>
                   </div>
                 )}
@@ -536,7 +532,7 @@ function App() {
                 <div className="flex space-x-3 pt-4">
                   <Button 
                     onClick={addScore}
-                    disabled={!newScore.dScore || !newScore.eScore}
+                    disabled={!newScore.dScore || !newScore.totalScore}
                     className="flex-1"
                   >
                     <Save className="w-4 h-4 mr-2" />
